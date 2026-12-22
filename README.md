@@ -1,21 +1,58 @@
+<p align="center">
+  <img src="assets/banner.png" alt="simpro-mcp: Read-Only MCP Server for the simPRO API" width="100%">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-22C55E?style=flat-square"></a>
+  <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="MCP Compatible" src="https://img.shields.io/badge/MCP-Compatible-06B6D4?style=flat-square">
+  <img alt="Read-Only Safe" src="https://img.shields.io/badge/Read--Only-Safe-10B981?style=flat-square&logo=shieldsdotio&logoColor=white">
+</p>
+
 # simpro-mcp
 
-Read-only MCP server for the [simPRO REST API v1.0](https://developer.simprogroup.com/apidoc/). Connect Claude Desktop, Cursor or any MCP client to your simPRO build and ask about companies, jobs and quotes.
+**Read-only MCP server for the [simPRO REST API v1.0](https://developer.simprogroup.com/apidoc/).** Connect Claude Desktop, Cursor or any MCP client to your simPRO build and ask about companies, jobs and quotes in plain English.
 
-**Read-only by design.** simPRO API keys and tokens grant full access, including writes. This server only ever sends GET requests: the HTTP client itself refuses every non-GET request before it leaves the machine, and no write tools exist.
+## Why this exists
 
-License: MIT.
+simPRO API keys and OAuth tokens grant **full access to your build, including writes**. simPRO has no official MCP server, so most teams that want to point an AI assistant at simPRO would have to hand that full-access token to a general-purpose tool.
 
-## Editions
+`simpro-mcp` removes that risk. It enforces a **hard read-only gate at the HTTP client layer**: every non-GET request is refused before it leaves the machine, `SIMPRO_READ_ONLY=false` is ignored, and no write tools exist in this edition. Your assistant can read live jobs, quotes and companies, and physically cannot change anything.
 
-| | Free Read-Only Core | Pro / Custom Workflows (paid) |
+<p align="center">
+  <img src="assets/demo-preview.png" alt="Left: an AI chat listing open jobs and pending quotes from simPRO using list_jobs and list_quotes. Right: simpro-mcp doctor output with all checks OK and Result: ready." width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/architecture.png" alt="Architecture: AI clients talk to simpro-mcp over stdio JSON-RPC; simpro-mcp sends only HTTPS GET requests to the simPRO API v1.0." width="100%">
+</p>
+
+## Features
+
+- **Hard GET-only gate** in the HTTP client: POST, PUT, PATCH and DELETE are blocked locally and never sent.
+- **6 read-only tools**: list_companies, list_jobs, get_job, list_quotes, get_quote, doctor.
+- **`doctor` diagnostics**: checks Node version, configuration, the read-only guard, connectivity, authentication and company discovery, and runs a guard self-test.
+- **Audit log**: one JSON line per request and per blocked write attempt. Tokens and Authorization headers are never logged; secret-looking values are redacted.
+- **Rate-limit friendly**: requests are spaced out, 429 responses are retried with Retry-After or exponential backoff, and every request has a timeout.
+- **Verified against the official simPRO Swagger v1.0 spec** through an end-to-end test suite over real MCP stdio transport.
+- **Docker image** included.
+
+## Core (Free, MIT) vs Pro (Commercial)
+
+| | Core (Free, MIT) | Pro (Commercial) |
 |---|---|---|
-| Tools | list_companies, list_jobs, get_job, list_quotes, get_quote, doctor | Everything in Core, plus list_customers, list_sites, list_invoices, list_schedules, list_leads, get_lead |
-| Analysis | none | find_over_budget_jobs, find_stalled_quotes |
-| Writes | Impossible: non-GET requests are always blocked | Off by default; optional gated writes create_lead, add_job_note (allowlist + dry-run + confirm) |
-| Audit log | JSON lines to stderr or file | JSON lines to stderr or file |
-| Deployment | npm / npx, Dockerfile | Private deployment bundle |
-| Support | Community / best effort | Fixed-price setup, custom workflows and support, handled async by email or chat |
+| Price | Free | Paid, fixed-price quote |
+| Read-only tools | list_companies, list_jobs, get_job, list_quotes, get_quote, doctor | Everything in Core, plus customers, sites, invoices, schedules and leads |
+| Analysis | none | Over-budget job scanner, stalled-quote scanner |
+| Writes | Impossible: non-GET requests are always blocked | Off by default; optional gated writes with allowlist, dry-run and audit log |
+| Audit log | JSON lines to stderr or file, token redaction | JSON lines to stderr or file, token redaction |
+| Deployment | npm / npx, Dockerfile | Docker production bundle, private deployment in your infrastructure |
+| Setup and support | Community / best effort | Async self-serve setup with written instructions and a short screen recording |
+
+Pro setup is fully async: send your requirements by email, receive a fixed-price quote, and get set up through written instructions. No calls needed.
+
+**Get Pro:** [gr0kx0s@gmail.com](mailto:gr0kx0s@gmail.com)
 
 ## Quick start
 
@@ -40,6 +77,8 @@ npx simpro-mcp doctor
 
 ### Claude Desktop / Cursor
 
+Add this to your MCP configuration (`claude_desktop_config.json` for Claude Desktop, `.cursor/mcp.json` for Cursor):
+
 ~~~json
 {
   "mcpServers": {
@@ -56,7 +95,7 @@ npx simpro-mcp doctor
 }
 ~~~
 
-From a local build, use "command": "node" and "args": ["/absolute/path/simpro-mcp/dist/src/index.js"].
+From a local build, use `"command": "node"` and `"args": ["/absolute/path/simpro-mcp/dist/src/index.js"]`.
 
 ### Docker
 
@@ -68,18 +107,33 @@ docker run --rm -e SIMPRO_BASE_URL -e SIMPRO_ACCESS_TOKEN simpro-mcp doctor
 
 ## doctor
 
-simpro-mcp doctor (or npm run doctor) prints a short diagnostic: Node version, edition, configuration, read-only guard status, connectivity and authentication against GET /api/v1.0/companies/, the company list, and a guard self-test that attempts a POST and confirms it is refused locally. The token is never printed. Exit code is 0 when ready, 1 when something failed. The same check is available as the doctor MCP tool.
+`simpro-mcp doctor` (or `npm run doctor`) prints a short diagnostic: Node version, edition, configuration, read-only guard status, connectivity and authentication against `GET /api/v1.0/companies/`, the company list, and a guard self-test that attempts a POST and confirms it is refused locally. The token is never printed. Exit code is 0 when ready, 1 when something failed. The same check is available as the `doctor` MCP tool.
+
+~~~text
+simpro-mcp doctor
+-----------------
+[OK]   Node.js: v24.24.0
+[OK]   Edition: Core (free, read-only)
+[OK]   Configuration: SIMPRO_BASE_URL=https://yourcompany.simprosuite.com, SIMPRO_ACCESS_TOKEN set (hidden), default company 0
+[OK]   Read-only guard: ON: every non-GET request is blocked before it is sent (always read-only)
+[OK]   Connectivity: GET /api/v1.0/companies/ -> 200 in 184 ms
+[OK]   Authentication: Bearer token accepted
+[OK]   Companies: 0: Example Contracting
+[OK]   Guard self-test: test POST refused locally, nothing sent to simPRO
+-----------------
+Result: ready
+~~~
 
 ## Security and read-only guard
 
-- This server never sends anything except GET. SIMPRO_READ_ONLY=false is ignored, and no write tools exist.
-- **Audit log**: every request and every blocked write attempt is recorded as one JSON line with timestamp, edition, tool, method, path, company_id, status, duration_ms and outcome. Set SIMPRO_AUDIT_LOG=./audit.jsonl, or leave it empty for stderr. Tokens and Authorization headers are never logged; secret-looking values are redacted.
+- This server never sends anything except GET. `SIMPRO_READ_ONLY=false` is ignored, and no write tools exist.
+- **Audit log**: every request and every blocked write attempt is recorded as one JSON line with timestamp, edition, tool, method, path, company_id, status, duration_ms and outcome. Set `SIMPRO_AUDIT_LOG=./audit.jsonl`, or leave it empty for stderr. Tokens and Authorization headers are never logged; secret-looking values are redacted.
 - **Rate limits and errors**: simPRO allows about 10 requests per second per build. Requests are spaced out, 429 responses are retried with Retry-After or exponential backoff, GET requests are retried on 5xx and network errors, and every request has a timeout. 401, 403, 404, 422 and 429 return short messages that say what to check.
 - Keep the token in environment variables or a secrets manager, never in source control.
 
 ## Tool reference
 
-Common arguments: company_id (default SIMPRO_COMPANY_ID or 0), page, page_size (max 250), columns, orderby, filters (simPRO field filters such as {"Stage": "Progress"} or {"DateIssued": "ge(2026-01-01)"}).
+Common arguments: `company_id` (default `SIMPRO_COMPANY_ID` or 0), `page`, `page_size` (max 250), `columns`, `orderby`, `filters` (simPRO field filters such as `{"Stage": "Progress"}` or `{"DateIssued": "ge(2026-01-01)"}`).
 
 ### Core
 
@@ -94,7 +148,7 @@ Common arguments: company_id (default SIMPRO_COMPANY_ID or 0), page, page_size (
 
 ## Configuration
 
-See .env.example. Main variables: SIMPRO_BASE_URL, SIMPRO_ACCESS_TOKEN (SIMPRO_API_KEY also accepted), SIMPRO_COMPANY_ID. Optional: SIMPRO_AUDIT_LOG, SIMPRO_TIMEOUT_MS, SIMPRO_MAX_RETRIES, SIMPRO_MIN_REQUEST_INTERVAL_MS.
+See [.env.example](.env.example). Main variables: `SIMPRO_BASE_URL`, `SIMPRO_ACCESS_TOKEN` (`SIMPRO_API_KEY` also accepted), `SIMPRO_COMPANY_ID`. Optional: `SIMPRO_AUDIT_LOG`, `SIMPRO_TIMEOUT_MS`, `SIMPRO_MAX_RETRIES`, `SIMPRO_MIN_REQUEST_INTERVAL_MS`.
 
 ## Development
 
@@ -108,8 +162,12 @@ Tests run the server as a real MCP server over stdio (Client + StdioClientTransp
 
 ## Need custom workflows or private deployment?
 
-The paid Pro / custom package adds analysis tools, extra read tools, gated writes with an audit log and a private deployment bundle. We also build custom simPRO workflows, such as daily over-budget job reports, stalled quote follow-ups, or syncing enquiries from email into simPRO leads, and private deployments inside your own infrastructure.
+We also build custom simPRO workflows, such as daily over-budget job reports, stalled quote follow-ups, or syncing enquiries from email into simPRO leads, and private deployments inside your own infrastructure.
 
 Everything is handled async: send your requirements by email or chat, receive a fixed-price quote, and get setup done through written instructions and a short screen recording. No calls needed.
 
-Contact: gr0kx0s@gmail.com
+Contact: [gr0kx0s@gmail.com](mailto:gr0kx0s@gmail.com)
+
+## License
+
+[MIT](LICENSE)
