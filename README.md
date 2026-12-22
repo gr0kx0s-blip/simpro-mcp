@@ -13,6 +13,8 @@
 
 # simpro-mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-gr0kx0s-blip-simpro-mcp-58d7a261/badge.svg)](https://www.tensorblock.co/mcp/servers/github-gr0kx0s-blip-simpro-mcp-58d7a261)
+
 **Read-only MCP server for the [simPRO REST API v1.0](https://developer.simprogroup.com/apidoc/).** Connect Claude Desktop, Cursor or any MCP client to your simPRO build and ask about companies, jobs and quotes in plain English.
 
 ## Why this exists
