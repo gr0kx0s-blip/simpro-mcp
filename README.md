@@ -8,6 +8,7 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="MCP Compatible" src="https://img.shields.io/badge/MCP-Compatible-06B6D4?style=flat-square">
   <img alt="Read-Only Safe" src="https://img.shields.io/badge/Read--Only-Safe-10B981?style=flat-square&logo=shieldsdotio&logoColor=white">
+  <a href="https://glama.ai/mcp/servers/gr0kx0s-blip/simpro-mcp"><img alt="simpro-mcp on Glama" src="https://glama.ai/mcp/servers/gr0kx0s-blip/simpro-mcp/badges/score.svg"></a>
 </p>
 
 # simpro-mcp
