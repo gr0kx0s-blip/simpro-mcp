@@ -19,6 +19,11 @@
 
 simPRO API keys and OAuth tokens grant **full access to your build, including writes**. simPRO has no official MCP server, so most teams that want to point an AI assistant at simPRO would have to hand that full-access token to a general-purpose tool.
 
+Official simPRO API team posts:
+
+- **2026-09-22**, [topic 3850](https://apiforum.simprogroup.com/viewtopic.php?f=4&t=3850&view=print): OAuth scopes are unused (`scope: null`). The team suggested a lightweight GET-only proxy.
+- **2026-12-23**, [topic 3978](https://apiforum.simprogroup.com/viewtopic.php?f=2&t=3978): the REST API does not apply Security Group permissions to each resource and action.
+
 `simpro-mcp` removes that risk. It enforces a **hard read-only gate at the HTTP client layer**: every non-GET request is refused before it leaves the machine, `SIMPRO_READ_ONLY=false` is ignored, and no write tools exist in this edition. Your assistant can read live jobs, quotes and companies, and physically cannot change anything.
 
 <p align="center">
@@ -54,6 +59,22 @@ simPRO API keys and OAuth tokens grant **full access to your build, including wr
 Pro setup is fully async: send your requirements by email, receive a fixed-price quote, and get set up through written instructions. No calls needed.
 
 **Get Pro:** [gr0kx0s@gmail.com](mailto:gr0kx0s@gmail.com)
+
+## Comparison with other simPRO MCP options
+
+Checked 2026-12-24.
+
+| Option | How it runs | Access | Price | Notes |
+|---|---|---|---|---|
+| simpro-mcp (this repo) | Local stdio (Node 22+ / Docker) | Hard GET-only gate, zero write tools | Free, MIT (optional Pro fixed-price) | 6 Core tools (companies, jobs, quotes, doctor), audit log, 429 retry, Glama quality rating A. Customers/sites/invoices are Pro only. |
+| [atmask/simpro-mcp](https://github.com/atmask/simpro-mcp) | Local stdio (Rust, .mcpb) | GET-only | No license file listed | 20 read-only tools including customers, sites, invoices, schedules. Listed on LobeHub as unvalidated. |
+| [ozmarks/simpro-mcp](https://github.com/ozmarks/simpro-mcp) | Local stdio / OAuth broker / Docker | Read + write (generic POST/PUT/DELETE) | FSL-1.1-ALv2 (source-available) | Explicit warning that agents can alter or delete live data. |
+| [Cotlet](https://cotlet.dev/integrations/simpro-api-mcp-server) | Hosted cloud browser | Read + write, optional read-only key | 7-day trial, credits from $29 (5k) to $249 (60k) | No simPRO API key required, stores session in cloud browser, listed in Official MCP Registry. |
+| [AI Pathway](https://aipathway.com.au/explore-ai/claude-and-simpro) | Hosted MCP (OAuth) | Read-only free tier, drafts with approval | Free (10 read req/day), from A$19/mo | Listed on Glama and as a Cursor plugin. |
+| [Doovalacky](https://doovalacky.ai/connect-simpro-to-claude) | Hosted backup + MCP | Read by default, writes opt-in | A$49 + GST/mo | AI reads synced backup rather than live API writes. |
+| [SyncHub](https://www.synchub.io/connectors/simpro/mcp) / [Tugger](https://tuggerapp.com/SimproIntegration) | Hosted data sync + MCP | Read-only | SyncHub $10 + from $49/mo, Tugger from £300/mo | Reporting over synced warehouse copies. |
+
+FAQ and comparison guide: [https://gr0kx0s-blip.github.io/simpro-mcp/](https://gr0kx0s-blip.github.io/simpro-mcp/) (active once GitHub Pages is enabled from `main /docs`). Also listed on [Glama](https://glama.ai/mcp/servers/gr0kx0s-blip/simpro-mcp) and [awesome-mcp-servers](https://github.com/Sagargupta16/awesome-mcp-servers).
 
 ## Quick start
 
@@ -100,10 +121,19 @@ From a local build, use `"command": "node"` and `"args": ["/absolute/path/simpro
 
 ### Docker
 
+Build locally:
+
 ~~~bash
 docker build -t simpro-mcp .
 docker run -i --rm -e SIMPRO_BASE_URL -e SIMPRO_ACCESS_TOKEN simpro-mcp
 docker run --rm -e SIMPRO_BASE_URL -e SIMPRO_ACCESS_TOKEN simpro-mcp doctor
+~~~
+
+Published GHCR image `ghcr.io/gr0kx0s-blip/simpro-mcp:0.1.0` becomes available after the first publish workflow run. GitHub creates a new GHCR package as private by default, so set the `simpro-mcp` package visibility to Public before pulling.
+
+~~~bash
+docker run -i --rm -e SIMPRO_BASE_URL -e SIMPRO_ACCESS_TOKEN ghcr.io/gr0kx0s-blip/simpro-mcp:0.1.0
+docker run --rm -e SIMPRO_BASE_URL -e SIMPRO_ACCESS_TOKEN ghcr.io/gr0kx0s-blip/simpro-mcp:0.1.0 doctor
 ~~~
 
 ## doctor

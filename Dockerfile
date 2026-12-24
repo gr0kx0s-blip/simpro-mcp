@@ -13,5 +13,7 @@ WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist/src ./dist/src
 COPY package.json LICENSE ./
+LABEL io.modelcontextprotocol.server.name="io.github.gr0kx0s-blip/simpro-mcp"
+LABEL org.opencontainers.image.source="https://github.com/gr0kx0s-blip/simpro-mcp"
 USER node
 ENTRYPOINT ["node", "dist/src/index.js"]

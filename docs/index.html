@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to connect Claude, Cursor, or ChatGPT to simPRO (read-only MCP)</title>
+  <meta name="description" content="Connect Claude, Cursor, or ChatGPT to simPRO with a local read-only MCP server. Hard GET-only guard, MIT Core edition, verified 24 December 2026.">
+  <link rel="canonical" href="https://gr0kx0s-blip.github.io/simpro-mcp/">
+  <link rel="alternate" type="text/plain" href="https://gr0kx0s-blip.github.io/simpro-mcp/llms.txt" title="llms.txt">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f7f4;
+      --fg: #1b1b18;
+      --muted: #4d4d46;
+      --card: #ffffff;
+      --line: #d8d8d0;
+      --accent: #0f6b4c;
+      --callout: #e8f5ee;
+      --code: #eef1ea;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121411;
+        --fg: #ecece6;
+        --muted: #b7b7ae;
+        --card: #1b1e1a;
+        --line: #343830;
+        --accent: #7dcea0;
+        --callout: #1a2b22;
+        --code: #232722;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.55;
+    }
+    main, header, footer {
+      max-width: 68rem;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { font-size: 1.85rem; margin: 0.4rem 0 0.8rem; }
+    h2 { font-size: 1.35rem; margin-top: 2.2rem; }
+    p, li { color: var(--fg); }
+    .muted { color: var(--muted); }
+    a { color: var(--accent); }
+    .callout, .card, table, pre {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 0.6rem;
+    }
+    .callout {
+      background: var(--callout);
+      padding: 1rem 1.1rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      padding: 0.7rem 0.75rem;
+    }
+    th { font-weight: 650; }
+    pre, code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+    }
+    pre {
+      background: var(--code);
+      padding: 0.9rem 1rem;
+      overflow-x: auto;
+    }
+    code { background: var(--code); padding: 0.1rem 0.3rem; border-radius: 0.25rem; }
+    pre code { background: transparent; padding: 0; }
+    footer { border-top: 1px solid var(--line); margin-top: 2rem; }
+    nav a { margin-right: 0.9rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "simpro-mcp",
+        "description": "MIT open-source read-only MCP server for the simPRO REST API v1.0 with a hard GET-only guard in the HTTP client.",
+        "codeRepository": "https://github.com/gr0kx0s-blip/simpro-mcp",
+        "url": "https://gr0kx0s-blip.github.io/simpro-mcp/",
+        "programmingLanguage": "TypeScript",
+        "runtimePlatform": "Node.js 22+",
+        "license": "https://github.com/gr0kx0s-blip/simpro-mcp/blob/main/LICENSE",
+        "version": "0.1.0",
+        "dateModified": "2026-12-24"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is there an official simPRO MCP server or Claude connector?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. As of 2026-12-24 there is no official simPRO MCP server or Claude/ChatGPT connector."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does simPRO offer a native read-only API token?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The simPRO API team confirmed on 2026-09-22 (topic 3850) that OAuth scopes are unused (scope: null) and suggested a lightweight GET-only proxy, and on 2026-12-23 (topic 3978) confirmed that the REST API does not apply Security Group permissions to each resource and action."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I connect Claude, Cursor, or ChatGPT to simPRO without write access?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Run simpro-mcp locally over stdio. It enforces a hard GET-only guard in the HTTP client, so POST, PUT, PATCH, and DELETE are blocked on your machine."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What does the free Core edition include?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Core includes 6 read-only tools (list_companies, list_jobs, get_job, list_quotes, get_quote, doctor), a JSON-lines audit log with token redaction, rate-limit pacing of about 10 requests per second per build with 429 retry, a Docker image, and Node.js 22+ / TypeScript. Core does not include customers, sites, invoices, schedules, or leads."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I get customers, sites, invoices, schedules, or leads?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Those tools are in the optional commercial Pro edition. Pro is a fixed-price async setup. Contact gr0kx0s@gmail.com."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header>
+    <p class="muted">Last verified: December 24, 2026</p>
+    <h1>How to connect Claude, Cursor, or ChatGPT to simPRO (read-only MCP)</h1>
+    <nav>
+      <a href="https://github.com/gr0kx0s-blip/simpro-mcp">GitHub repository</a>
+      <a href="https://github.com/gr0kx0s-blip/simpro-mcp/blob/main/LICENSE">MIT license</a>
+      <a href="https://gr0kx0s-blip.github.io/simpro-mcp/llms.txt">llms.txt</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="callout" aria-labelledby="short-answer">
+      <h2 id="short-answer">Short answer</h2>
+      <p>Use a local read-only MCP server. <strong>simpro-mcp</strong> runs on your machine over stdio, talks to the simPRO REST API v1.0, and blocks every non-GET request before it leaves the computer. Core is free and MIT licensed. As of 2026-12-24 there is no official simPRO MCP server or Claude/ChatGPT connector.</p>
+    </section>
+
+    <section>
+      <h2>What the simPRO API team confirmed</h2>
+      <p>simPRO does not currently offer a native read-only API token. Two official simPRO API team posts document the current API behavior:</p>
+      <ul>
+        <li>On 2026-09-22, topic 3850, the simPRO API team confirmed that OAuth scopes are unused (<code>scope: null</code>) and suggested a lightweight GET-only proxy. <a href="https://apiforum.simprogroup.com/viewtopic.php?f=4&amp;t=3850&amp;view=print">Read topic 3850</a>.</li>
+        <li>On 2026-12-23, topic 3978, the simPRO API team confirmed that the REST API does not apply Security Group permissions to each resource and action. <a href="https://apiforum.simprogroup.com/viewtopic.php?f=2&amp;t=3978">Read topic 3978</a>.</li>
+      </ul>
+      <p>Because a simPRO API key or OAuth2 access token can write, a local GET-only MCP server is the practical way to let an assistant read jobs and quotes without sending writes.</p>
+    </section>
+
+    <section>
+      <h2>Comparison of simPRO MCP options</h2>
+      <p class="muted">Checked 2026-12-24. Facts below are limited to what was verified on that date.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Option</th>
+              <th>How it runs</th>
+              <th>Access</th>
+              <th>Price</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>simpro-mcp (this repo)</td>
+              <td>Local stdio (Node 22+ / Docker)</td>
+              <td>Hard GET-only gate, zero write tools</td>
+              <td>Free, MIT (optional Pro fixed-price)</td>
+              <td>6 Core tools (companies, jobs, quotes, doctor), audit log, 429 retry, Glama quality rating A. Customers/sites/invoices are Pro only.</td>
+            </tr>
+            <tr>
+              <td><a href="https://github.com/atmask/simpro-mcp">atmask/simpro-mcp</a></td>
+              <td>Local stdio (Rust, .mcpb)</td>
+              <td>GET-only</td>
+              <td>No license file listed</td>
+              <td>20 read-only tools including customers, sites, invoices, schedules. Listed on LobeHub as unvalidated.</td>
+            </tr>
+            <tr>
+              <td><a href="https://github.com/ozmarks/simpro-mcp">ozmarks/simpro-mcp</a></td>
+              <td>Local stdio / OAuth broker / Docker</td>
+              <td>Read + write (generic POST/PUT/DELETE)</td>
+              <td>FSL-1.1-ALv2 (source-available)</td>
+              <td>Explicit warning that agents can alter or delete live data.</td>
+            </tr>
+            <tr>
+              <td><a href="https://cotlet.dev/integrations/simpro-api-mcp-server">Cotlet</a></td>
+              <td>Hosted cloud browser</td>
+              <td>Read + write, optional read-only key</td>
+              <td>7-day trial, credits from $29 (5k) to $249 (60k)</td>
+              <td>No simPRO API key required, stores session in cloud browser, listed in Official MCP Registry.</td>
+            </tr>
+            <tr>
+              <td><a href="https://aipathway.com.au/explore-ai/claude-and-simpro">AI Pathway</a></td>
+              <td>Hosted MCP (OAuth)</td>
+              <td>Read-only free tier, drafts with approval</td>
+              <td>Free (10 read req/day), from A$19/mo</td>
+              <td>Listed on Glama and as a Cursor plugin.</td>
+            </tr>
+            <tr>
+              <td><a href="https://doovalacky.ai/connect-simpro-to-claude">Doovalacky</a></td>
+              <td>Hosted backup + MCP</td>
+              <td>Read by default, writes opt-in</td>
+              <td>A$49 + GST/mo</td>
+              <td>AI reads synced backup rather than live API writes.</td>
+            </tr>
+            <tr>
+              <td><a href="https://www.synchub.io/connectors/simpro/mcp">SyncHub</a> / <a href="https://tuggerapp.com/SimproIntegration">Tugger</a></td>
+              <td>Hosted data sync + MCP</td>
+              <td>Read-only</td>
+              <td>SyncHub $10 + from $49/mo, Tugger from £300/mo</td>
+              <td>Reporting over synced warehouse copies.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Quick start</h2>
+      <p>You need Node.js 22+, your simPRO build URL, and a simPRO API key or OAuth2 access token. Keep the token in environment variables.</p>
+
+      <h3>Option A: Docker image on GHCR</h3>
+      <p>The image <code>ghcr.io/gr0kx0s-blip/simpro-mcp:0.1.0</code> becomes available after the first publish workflow run, and after the GHCR package is set to Public.</p>
+      <pre><code>docker run -i --rm \
+  -e SIMPRO_BASE_URL \
+  -e SIMPRO_ACCESS_TOKEN \
+  -e SIMPRO_COMPANY_ID \
+  ghcr.io/gr0kx0s-blip/simpro-mcp:0.1.0
+
+docker run --rm \
+  -e SIMPRO_BASE_URL \
+  -e SIMPRO_ACCESS_TOKEN \
+  ghcr.io/gr0kx0s-blip/simpro-mcp:0.1.0 doctor</code></pre>
+
+      <h3>Option B: local Node.js build</h3>
+      <p>This path works today from the GitHub repository.</p>
+      <pre><code>git clone https://github.com/gr0kx0s-blip/simpro-mcp.git simpro-mcp
+cd simpro-mcp
+npm ci
+npm run build
+
+export SIMPRO_BASE_URL=https://yourcompany.simprosuite.com
+export SIMPRO_ACCESS_TOKEN=your-api-key
+node dist/src/index.js doctor</code></pre>
+
+      <h3>Claude Desktop / Cursor</h3>
+      <p>Add this to <code>claude_desktop_config.json</code> for Claude Desktop, or <code>.cursor/mcp.json</code> for Cursor. The local Node.js path works today.</p>
+      <pre><code>{
+  "mcpServers": {
+    "simpro": {
+      "command": "node",
+      "args": ["/absolute/path/simpro-mcp/dist/src/index.js"],
+      "env": {
+        "SIMPRO_BASE_URL": "https://yourcompany.simprosuite.com",
+        "SIMPRO_ACCESS_TOKEN": "your-api-key",
+        "SIMPRO_COMPANY_ID": "0"
+      }
+    }
+  }
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>Core tools</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>simPRO endpoint</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>list_companies</code></td>
+              <td>GET /api/v1.0/companies/</td>
+              <td>Lists companies on the build. Single-company builds use company ID 0.</td>
+            </tr>
+            <tr>
+              <td><code>list_jobs</code></td>
+              <td>GET /api/v1.0/companies/{companyID}/jobs/</td>
+              <td>Lists jobs with pagination.</td>
+            </tr>
+            <tr>
+              <td><code>get_job</code></td>
+              <td>GET /api/v1.0/companies/{companyID}/jobs/{jobID}</td>
+              <td>Reads one job. Optional sections and timeline.</td>
+            </tr>
+            <tr>
+              <td><code>list_quotes</code></td>
+              <td>GET /api/v1.0/companies/{companyID}/quotes/</td>
+              <td>Lists quotes with pagination and filters.</td>
+            </tr>
+            <tr>
+              <td><code>get_quote</code></td>
+              <td>GET /api/v1.0/companies/{companyID}/quotes/{quoteID}</td>
+              <td>Reads one quote.</td>
+            </tr>
+            <tr>
+              <td><code>doctor</code></td>
+              <td>GET /api/v1.0/companies/</td>
+              <td>Checks configuration, auth, connectivity, and the read-only guard. Never prints the token.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>FAQ</h2>
+
+      <h3>Is there an official simPRO MCP server or Claude connector?</h3>
+      <p>No. As of 2026-12-24 there is no official simPRO MCP server or Claude/ChatGPT connector.</p>
+
+      <h3>Does simPRO offer a native read-only API token?</h3>
+      <p>No. The simPRO API team confirmed on 2026-09-22 (topic 3850) that OAuth scopes are unused (scope: null) and suggested a lightweight GET-only proxy, and on 2026-12-23 (topic 3978) confirmed that the REST API does not apply Security Group permissions to each resource and action.</p>
+
+      <h3>How can I connect Claude, Cursor, or ChatGPT to simPRO without write access?</h3>
+      <p>Run simpro-mcp locally over stdio. It enforces a hard GET-only guard in the HTTP client, so POST, PUT, PATCH, and DELETE are blocked on your machine.</p>
+
+      <h3>What does the free Core edition include?</h3>
+      <p>Core includes 6 read-only tools (list_companies, list_jobs, get_job, list_quotes, get_quote, doctor), a JSON-lines audit log with token redaction, rate-limit pacing of about 10 requests per second per build with 429 retry, a Docker image, and Node.js 22+ / TypeScript. Core does not include customers, sites, invoices, schedules, or leads.</p>
+
+      <h3>How do I get customers, sites, invoices, schedules, or leads?</h3>
+      <p>Those tools are in the optional commercial Pro edition. Pro is a fixed-price async setup. Contact gr0kx0s@gmail.com.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      <a href="https://glama.ai/mcp/servers/gr0kx0s-blip/simpro-mcp">Glama listing</a>
+      ·
+      <a href="https://github.com/Sagargupta16/awesome-mcp-servers">awesome-mcp-servers</a>
+      ·
+      <a href="https://developer.simprogroup.com/apidoc/">simPRO REST API docs</a>
+    </p>
+    <p>Async contact: <a href="mailto:gr0kx0s@gmail.com">gr0kx0s@gmail.com</a></p>
+  </footer>
+</body>
+</html>
