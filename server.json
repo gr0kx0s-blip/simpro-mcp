@@ -1,0 +1,47 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gr0kx0s-blip/simpro-mcp",
+  "title": "simPRO Read-Only MCP Server",
+  "description": "Read-only MCP server for simPRO REST API v1.0 with a hard GET-only guard (MIT).",
+  "version": "0.1.0",
+  "websiteUrl": "https://gr0kx0s-blip.github.io/simpro-mcp/",
+  "repository": {
+    "url": "https://github.com/gr0kx0s-blip/simpro-mcp",
+    "source": "github",
+    "id": "1506939790"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/gr0kx0s-blip/simpro-mcp:0.1.0",
+      "runtimeHint": "docker",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "SIMPRO_BASE_URL",
+          "description": "Your simPRO build URL, for example https://yourcompany.simprosuite.com",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "SIMPRO_ACCESS_TOKEN",
+          "description": "simPRO API key or OAuth2 access token (stored only in env, never logged)",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "SIMPRO_COMPANY_ID",
+          "description": "Default simPRO company ID",
+          "isRequired": false,
+          "default": "0",
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

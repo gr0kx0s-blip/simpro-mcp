@@ -2,6 +2,7 @@
   "name": "simpro-mcp",
   "version": "0.1.0",
   "description": "Read-only MCP server for the simPRO REST API v1.0 (companies, jobs, quotes, doctor) with a strict read-only guard.",
+  "mcpName": "io.github.gr0kx0s-blip/simpro-mcp",
   "license": "MIT",
   "type": "module",
   "repository": {

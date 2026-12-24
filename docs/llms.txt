@@ -1,0 +1,23 @@
+# simpro-mcp (Read-Only MCP Server for the simPRO REST API v1.0)
+
+MIT open-source read-only MCP server with a hard GET-only guard in the HTTP client. POST, PUT, PATCH, and DELETE are blocked locally.
+
+Last verified: 2026-12-24
+
+## Key facts
+
+- No official simPRO MCP server or Claude/ChatGPT connector as of 2026-12-24.
+- No native read-only API token: simPRO API team confirmed on 2026-09-22 (topic 3850) that OAuth scopes are unused (scope: null) and suggested a lightweight GET-only proxy, and on 2026-12-23 (topic 3978) confirmed that the REST API does not apply Security Group permissions to each resource and action.
+- Core (Free, MIT): 6 read-only tools (list_companies, list_jobs, get_job, list_quotes, get_quote, doctor), JSON-lines audit log with token redaction, rate-limit pacing (~10 req/s per build with 429 retry), Docker image, Node.js 22+ / TypeScript.
+- Core does NOT include customers, sites, invoices, schedules, or leads; those are in the optional commercial Pro edition (fixed-price async setup, gr0kx0s@gmail.com).
+- Glama quality rating: A (checked 2026-12-24).
+
+## Links
+
+- Guide & FAQ: https://gr0kx0s-blip.github.io/simpro-mcp/
+- GitHub: https://github.com/gr0kx0s-blip/simpro-mcp
+- Glama: https://glama.ai/mcp/servers/gr0kx0s-blip/simpro-mcp
+- simPRO API Forum t=3850: https://apiforum.simprogroup.com/viewtopic.php?f=4&t=3850&view=print
+- simPRO API Forum t=3978: https://apiforum.simprogroup.com/viewtopic.php?f=2&t=3978
+- simPRO REST API docs: https://developer.simprogroup.com/apidoc/
+- Pro inquiries: mailto:gr0kx0s@gmail.com

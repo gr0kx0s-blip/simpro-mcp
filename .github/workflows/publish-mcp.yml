@@ -1,0 +1,96 @@
+name: Publish MCP server
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies and test
+        run: npm ci && npm test
+
+      - name: Verify package.json and server.json versions match
+        id: version
+        run: |
+          node --input-type=module -e '
+            import { appendFileSync, readFileSync } from "node:fs";
+            const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+            const server = JSON.parse(readFileSync("server.json", "utf8"));
+            if (pkg.version !== server.version) {
+              console.error("package.json version " + pkg.version + " does not match server.json version " + server.version);
+              process.exit(1);
+            }
+            const expected = "ghcr.io/gr0kx0s-blip/simpro-mcp:" + server.version;
+            const identifier = server.packages?.[0]?.identifier;
+            if (identifier !== expected) {
+              console.error("server.json OCI identifier " + identifier + " does not match " + expected);
+              process.exit(1);
+            }
+            appendFileSync(process.env.GITHUB_OUTPUT, "version=" + pkg.version + "\n");
+            console.log("Versions match: " + pkg.version);
+          '
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push OCI image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/gr0kx0s-blip/simpro-mcp:${{ steps.version.outputs.version }}
+            ghcr.io/gr0kx0s-blip/simpro-mcp:latest
+
+      # GitHub creates a new GHCR package as private by default.
+      # The MCP Registry validates OCI images with anonymous access, so a private
+      # package returns 401 or 404. After the first successful image push, set the
+      # simpro-mcp GHCR package visibility to Public, then re-run this workflow
+      # or re-run mcp-publisher publish if Registry OCI validation failed.
+
+      - name: Install mcp-publisher
+        run: |
+          set -euo pipefail
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          case "$arch" in
+            amd64|arm64) ;;
+            *) echo "Unsupported architecture: $arch"; exit 1 ;;
+          esac
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_${arch}.tar.gz" \
+            | tar xz mcp-publisher
+          chmod +x mcp-publisher
+
+      - name: Log in to MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish to MCP Registry
+        run: |
+          if ! ./mcp-publisher publish; then
+            echo "Registry publish failed. If OCI validation returned 401 or 404, set the simpro-mcp GHCR package visibility to Public and re-run this workflow."
+            exit 1
+          fi
