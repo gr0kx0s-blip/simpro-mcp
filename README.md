@@ -11,6 +11,12 @@
   <a href="https://glama.ai/mcp/servers/gr0kx0s-blip/simpro-mcp"><img alt="simpro-mcp on Glama" src="https://glama.ai/mcp/servers/gr0kx0s-blip/simpro-mcp/badges/score.svg"></a>
 </p>
 
+<div align="center">
+
+[![M8ven Score](https://m8ven.ai/badge/mcp/gr0kx0s-blip-simpro-mcp-hpsaae?v=680de5d57f3afad5f043c1c1e6b37034)](https://m8ven.ai/mcp/gr0kx0s-blip-simpro-mcp-hpsaae?s=readme)
+
+</div>
+
 # simpro-mcp
 
 **Read-only MCP server for the [simPRO REST API v1.0](https://developer.simprogroup.com/apidoc/).** Connect Claude Desktop, Cursor or any MCP client to your simPRO build and ask about companies, jobs and quotes in plain English.
